@@ -1,12 +1,30 @@
 """Typed non-sensitive application settings."""
 
+import sys
+from collections.abc import Mapping
+from importlib import import_module
 from string import Formatter
+from typing import cast
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_TXT_TEMPLATE = "{timestemp} - {conquista} - {nome}"
 TXT_TEMPLATE_FIELDS = {"nome", "timestemp", "data", "hora", "conquista"}
+
+
+def bundled_environment() -> Mapping[str, str]:
+    """Read defaults compiled into an explicitly configured Windows build."""
+    if not getattr(sys, "frozen", False):
+        return {}
+    name = "_streammark_build_environment"
+    try:
+        module = import_module(name)
+    except ModuleNotFoundError as error:
+        if error.name != name:
+            raise
+        return {}
+    return cast(Mapping[str, str], module.VALUES)
 
 
 class TwitchEnvironment(BaseSettings):

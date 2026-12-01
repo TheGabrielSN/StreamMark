@@ -43,6 +43,8 @@ def test_profile_diagnostics(response: Callable[[], httpx.Response], code: str) 
         with pytest.raises(SteamError) as error:
             SteamClient(http, TEST_HEADER).profile(STEAM_ID)
     assert error.value.code == code
+    assert error.value.operation == "GetPlayerSummaries"
+    assert error.value.http_status == response().status_code
 
 
 @pytest.mark.parametrize(
@@ -65,6 +67,9 @@ def test_achievement_errors_never_look_like_empty_results(
         with pytest.raises(SteamError) as error:
             SteamClient(http, TEST_HEADER).achievements(STEAM_ID, 440, "english")
     assert error.value.code == code
+    assert error.value.operation == "GetPlayerAchievements"
+    assert error.value.app_id == 440
+    assert error.value.http_status == status
 
 
 def test_timeout_discards_the_transport_error_details() -> None:
@@ -75,6 +80,9 @@ def test_timeout_discards_the_transport_error_details() -> None:
         with pytest.raises(SteamError) as error:
             SteamClient(http, TEST_HEADER).profile(STEAM_ID)
     assert error.value.code == "unavailable"
+    assert error.value.transport_error == "ReadTimeout"
+    assert error.value.operation == "GetPlayerSummaries"
+    assert error.value.http_status is None
     assert TEST_HEADER not in str(error.value)
     assert error.value.__suppress_context__
 

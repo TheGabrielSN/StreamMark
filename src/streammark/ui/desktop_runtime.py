@@ -24,6 +24,7 @@ from streammark.core.config import (
     SteamSettings,
     TwitchEnvironment,
     TwitchSettings,
+    bundled_environment,
 )
 from streammark.database import Database
 from streammark.database.models import SteamGameMapping
@@ -80,7 +81,11 @@ class DesktopRuntime:
             )
         else:
             twitch_environment = TwitchEnvironment()
-        self._twitch_client_id = twitch_environment.client_id or self.settings.twitch_client_id
+        self._twitch_client_id = (
+            twitch_environment.client_id
+            or self.settings.twitch_client_id
+            or bundled_environment().get("STREAMMARK_TWITCH_CLIENT_ID", "")
+        )
         self._cache_path = cache_path
         self._resources = ExitStack()
         self._sessions = StreamSessionService(database)
@@ -273,8 +278,7 @@ class DesktopRuntime:
             "steam-automatic-status": lambda _: {
                 "enabled": self.saved_settings.steam.automatic_achievements,
             },
-            "steam-map-game": self._map_steam_game,
-            "steam-current-app": lambda _: self._detect_steam_app(),
+            "steam-link-game": self._link_steam_game,
             "twitch-start": lambda _: self._begin_auth(),
             "twitch-poll": lambda _: self._poll_auth(),
             "twitch-logout": lambda _: self._logout(),
@@ -395,9 +399,13 @@ class DesktopRuntime:
                 )
             else:
                 environment = SteamEnvironment()
+            key = (
+                environment.web_api_key.get_secret_value()
+                if environment.web_api_key is not None
+                else bundled_environment().get("STREAMMARK_STEAM_WEB_API_KEY", "")
+            ).strip()
             with self._actions:
-                if environment.web_api_key is not None:
-                    key = environment.web_api_key.get_secret_value().strip()
+                if key:
                     if not re.fullmatch(r"[0-9a-fA-F]{32}", key):
                         logger.warning("Steam key rejected: invalid format")
                         return False
@@ -440,24 +448,22 @@ class DesktopRuntime:
             return {"error": "Nenhum jogo visível na Steam. Confira a atividade e a privacidade."}
         return {"app_id": int(app_id), "name": profile.gameextrainfo}
 
-    def _map_steam_game(self, payload: JsonObject) -> JsonObject:
+    def _link_steam_game(self, payload: JsonObject) -> JsonObject:
         game_id = UUID(str(payload.get("game_id")))
-        app_id = payload.get("app_id")
-        if app_id is not None and (type(app_id) is not int or not 0 < app_id < 2**32):
-            raise ValueError("Steam AppID inválido.")
+        detected = self._detect_steam_app()
+        if "error" in detected:
+            return detected
+        app_id = detected["app_id"]
         with self._database.transaction() as session:
             if GameRepository(session).get(game_id) is None:
                 raise LookupError("Jogo não encontrado.")
             mapping = session.get(SteamGameMapping, game_id)
             if mapping is not None:
-                if app_id is None:
-                    session.delete(mapping)
-                else:
-                    mapping.app_id = app_id
-            elif app_id is not None:
+                mapping.app_id = app_id
+            else:
                 session.add(SteamGameMapping(game_id=game_id, app_id=app_id))
         self._achievements.suspend()
-        return {"app_id": app_id}
+        return detected
 
     def _test_obs(self, payload: JsonObject) -> JsonObject:
         return self._probe_obs(payload, apply=False)

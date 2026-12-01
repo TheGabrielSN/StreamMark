@@ -13,6 +13,10 @@ class SteamError(RuntimeError):
         super().__init__(message)
         self.code = code
         self.retry_after_seconds = retry_after_seconds
+        self.operation: str | None = None
+        self.app_id: int | None = None
+        self.http_status: int | None = None
+        self.transport_error: str | None = None
 
 
 class SteamProfile(BaseModel):
@@ -52,8 +56,15 @@ class _GameStats(BaseModel):
     achievements: list[SteamAchievementDefinition]
 
 
-def _invalid_response() -> SteamError:
-    return SteamError("invalid_response", "A Steam retornou uma resposta inválida ou incompleta.")
+def _invalid_response(operation: str | None = None, app_id: int | None = None) -> SteamError:
+    failure = SteamError(
+        "invalid_response", "A Steam retornou uma resposta inválida ou incompleta."
+    )
+    failure.operation = operation
+    failure.app_id = app_id
+    if operation is not None:
+        failure.http_status = 200
+    return failure
 
 
 class SteamClient:
@@ -68,13 +79,16 @@ class SteamClient:
         try:
             profiles = _Profiles.model_validate(data.get("response"))
         except ValidationError:
-            raise _invalid_response() from None
+            raise _invalid_response("GetPlayerSummaries") from None
         for player in profiles.players:
             if player.steamid == steam_id:
                 return player
-        raise SteamError(
+        failure = SteamError(
             "profile_unavailable", "Perfil Steam inacessível ou SteamID64 inexistente."
         )
+        failure.operation = "GetPlayerSummaries"
+        failure.http_status = 200
+        raise failure
 
     def achievements(self, steam_id: str, app_id: int, language: str) -> list[SteamAchievement]:
         data = self._get(
@@ -83,13 +97,19 @@ class SteamClient:
         )
         stats = data.get("playerstats")
         if isinstance(stats, dict) and stats.get("success") is False:
-            _raise_stats_error(stats.get("error"))
+            try:
+                _raise_stats_error(stats.get("error"))
+            except SteamError as error:
+                error.operation = "GetPlayerAchievements"
+                error.app_id = app_id
+                error.http_status = 200
+                raise
         try:
             result = _PlayerStats.model_validate(stats)
         except ValidationError:
-            raise _invalid_response() from None
+            raise _invalid_response("GetPlayerAchievements", app_id) from None
         if result.steam_id != steam_id:
-            raise _invalid_response()
+            raise _invalid_response("GetPlayerAchievements", app_id)
         return result.achievements
 
     def schema(self, app_id: int, language: str) -> list[SteamAchievementDefinition]:
@@ -122,6 +142,8 @@ class SteamClient:
     def _get(
         self, path: str, params: dict[str, str | int], *, profile: bool = False
     ) -> dict[str, object]:
+        operation = path.split("/")[1]
+        app_id = params.get("appid")
         try:
             response = self._client.get(
                 f"https://api.steampowered.com/{path}/",
@@ -130,10 +152,24 @@ class SteamClient:
                 follow_redirects=False,
                 timeout=5.0,
             )
-        except httpx.HTTPError:
-            raise SteamError(
+        except httpx.HTTPError as error:
+            failure = SteamError(
                 "unavailable", "Não foi possível alcançar a Steam. Tente novamente."
-            ) from None
+            )
+            failure.operation = operation
+            failure.app_id = app_id if isinstance(app_id, int) else None
+            failure.transport_error = type(error).__name__
+            raise failure from None
+        try:
+            return self._read_response(response, profile=profile)
+        except SteamError as error:
+            error.operation = operation
+            error.app_id = app_id if isinstance(app_id, int) else None
+            error.http_status = response.status_code
+            raise
+
+    @staticmethod
+    def _read_response(response: httpx.Response, *, profile: bool) -> dict[str, object]:
         status = response.status_code
         if status == 401 or (status == 403 and profile):
             raise SteamError("invalid_credentials", "A Steam recusou a chave Web API pessoal.")

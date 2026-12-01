@@ -20,10 +20,38 @@ from streammark.domain import (
     Stream,
     StreamStatus,
 )
+from streammark.integrations.steam import SteamError
 from streammark.integrations.steam.client import SteamAchievement
 from streammark.repositories import GameRepository, MarkerRepository, StreamRepository
 from streammark.services.achievement_tracker import AchievementTracker, TrackingTarget
 from streammark.ui.viewmodels import UiRuntimeState, WebUiViewModel
+
+
+def test_steam_poll_runs_every_fifteen_seconds_and_respects_retry_after(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    delays = []
+    responses = iter(
+        [None, SteamError("unavailable", "Rate limited", retry_after_seconds=120), None]
+    )
+    with Database(tmp_path / "steam.db") as database:
+        tracker = AchievementTracker(database, lambda _: None, lambda: None)
+
+        def poll(_: httpx.Client) -> None:
+            error = next(responses)
+            if error is not None:
+                raise error
+
+        def wait(seconds: float) -> bool:
+            delays.append(seconds)
+            if len(delays) == 3:
+                tracker._stop.set()
+            return tracker._stop.is_set()
+
+        monkeypatch.setattr(tracker, "_poll_targets", poll)
+        monkeypatch.setattr(tracker._stop, "wait", wait)
+        tracker._run()
+    assert delays == [15.0, 120, 15.0]
 
 
 @pytest.mark.parametrize(

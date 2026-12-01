@@ -1,19 +1,24 @@
 """Verify the desktop runtime without loading real credentials or a keyboard hook."""
 
 import json
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from threading import Event
+from types import ModuleType
+from uuid import uuid4
 
 import pytest
 
 from streammark.core.config import TwitchEnvironment
 from streammark.database import Database
 from streammark.database.migrate import upgrade_database
+from streammark.database.models import SteamGameMapping
 from streammark.domain import (
     CaptureRequest,
     CaptureResult,
     CaptureStatus,
+    Game,
     ObsConnectionState,
     ObsStreamSnapshot,
     ObsUnavailableError,
@@ -22,7 +27,7 @@ from streammark.domain import (
 )
 from streammark.integrations.credentials import ObsPasswordStore, SteamKeyStore
 from streammark.integrations.hotkeys import GlobalHotkeyListener
-from streammark.repositories import MarkerRepository
+from streammark.repositories import GameRepository, MarkerRepository
 from streammark.ui.desktop_runtime import DesktopRuntime
 
 
@@ -66,6 +71,56 @@ def test_twitch_client_id_reads_dotenv_with_process_override(
     assert TwitchEnvironment().client_id == "test-client"
     monkeypatch.setenv("STREAMMARK_TWITCH_CLIENT_ID", "override")
     assert TwitchEnvironment().client_id == "override"
+
+
+def test_link_steam_game_saves_detected_app_without_confirmation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(ObsPasswordStore, "load", lambda self: "")
+    with Database(tmp_path / "desktop.db") as database:
+        upgrade_database(database)
+        game = Game(uuid4(), "Jogo da live", datetime.now(UTC))
+        with database.transaction() as session:
+            GameRepository(session).add(game)
+        runtime = DesktopRuntime(database, tmp_path / "settings.json", tmp_path)
+        payload = {"game_id": str(game.id)}
+        assert "error" in runtime.action("steam-link-game", payload)
+        monkeypatch.setattr(runtime, "_detect_steam_app", lambda: {"app_id": 440, "name": "Jogo"})
+        assert runtime.action("steam-link-game", payload)["app_id"] == 440
+        with database.new_session() as session:
+            mapping = session.get(SteamGameMapping, game.id)
+            assert mapping is not None and mapping.app_id == 440
+
+
+def test_frozen_build_uses_bundled_credentials_with_sidecar_override(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(tmp_path / "StreamMark.exe"))
+    module = ModuleType("_streammark_build_environment")
+    module.VALUES = {
+        "STREAMMARK_TWITCH_CLIENT_ID": "bundled-id",
+        "STREAMMARK_STEAM_WEB_API_KEY": "a" * 32,
+    }
+    monkeypatch.setitem(sys.modules, module.__name__, module)
+    monkeypatch.setattr(ObsPasswordStore, "load", lambda self: "")
+    saved_keys: list[str] = []
+    monkeypatch.setattr(SteamKeyStore, "save", lambda self, key: saved_keys.append(key))
+
+    settings = tmp_path / "settings.json"
+    with Database(tmp_path / "desktop.db") as database:
+        runtime = DesktopRuntime(database, settings, tmp_path)
+        assert runtime._twitch_client_id == "bundled-id"
+        assert runtime.connect_steam("76561190000000001")
+        assert saved_keys == ["a" * 32]
+        (tmp_path / ".env").write_text(
+            f"STREAMMARK_TWITCH_CLIENT_ID=local-id\nSTREAMMARK_STEAM_WEB_API_KEY={'b' * 32}\n",
+            encoding="utf-8",
+        )
+        runtime = DesktopRuntime(database, settings, tmp_path)
+        assert runtime._twitch_client_id == "local-id"
+        assert runtime.connect_steam("76561190000000001")
+        assert saved_keys == ["a" * 32, "b" * 32]
 
 
 def test_onboarding_tracks_missing_connections_and_applies_verified_obs(

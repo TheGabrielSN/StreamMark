@@ -1,6 +1,6 @@
 [project]
 name = "streammark"
-version = "1.0.0"
+version = "1.0.2"
 description = "Aplicacao desktop para registrar e organizar momentos de transmissoes ao vivo."
 authors = [
     { name = "ExceptionError" },

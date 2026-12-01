@@ -6,6 +6,14 @@ O StreamMark é uma aplicação desktop independente para Windows que registra m
 relevantes de uma transmissão por meio de um atalho global, sem interromper o gameplay.
 Os registros serão associados a sessões e jogos e organizados em uma biblioteca local.
 
+## Demonstração
+
+![Demonstração do StreamMark registrando um momento, selecionando eventos e navegando pela Biblioteca por jogo e por live](assets/streammark-demo.gif)
+
+O GIF mostra a interface do StreamMark com dados fictícios. Em **Transmissão**, use
+**Marcar momento** ou pressione **F9**. Na **Biblioteca**, consulte os registros por
+jogo ou por live e use **Selecionar Itens** para escolher o que exportar.
+
 ## Requisitos de desenvolvimento
 
 - Windows 11 x64;
@@ -182,10 +190,10 @@ a identidade e salva a conexão.
    vincula o jogo quando o título da atividade coincide exatamente com o jogo identificado
    na live, ignorando diferenças de maiúsculas e espaços. Vínculos existentes são preservados.
 4. Se o título divergir ou houver ambiguidade, use **Vincular jogo à Steam** na tela
-   **Transmissão**. No detalhe, detecte o jogo aberto e confirme o vínculo.
+   **Transmissão**. No detalhe, clique em **Vincular jogo aberto na Steam** para salvar o vínculo.
 
 O primeiro retorno para cada conta e AppID estabelece a referência e pode recuperar
-desbloqueios que já tenham amostras OBS válidas. A consulta periódica
+desbloqueios que já tenham amostras OBS válidas. A consulta periódica a cada 15 segundos
 confere novas conquistas e usa amostras próximas do OBS para estimar a minutagem. Eventos
 recebidos mais de cinco minutos depois do desbloqueio exigem amostras que identifiquem a
 mesma conta e o mesmo AppID. A tela **Transmissão** mostra a última consulta bem-sucedida

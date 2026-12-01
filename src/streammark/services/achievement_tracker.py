@@ -35,6 +35,7 @@ from streammark.repositories import MarkerRepository
 _MAX_GAP = timedelta(seconds=6)
 _MATCH_WINDOW = timedelta(seconds=30)
 _RECONCILE = timedelta(minutes=5)
+_POLL_INTERVAL_SECONDS = 15.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -205,13 +206,29 @@ class AchievementTracker:
                         self._on_saved()
                     self._poll_targets(http)
                     failures = 0
-                    delay = 30.0
+                    delay = _POLL_INTERVAL_SECONDS
                 except (SteamError, SQLAlchemyError, RuntimeError) as error:
-                    logger.warning("Steam achievement poll failed ({})", type(error).__name__)
                     failures += 1
                     delay = min(300.0, 30 * (2 ** min(failures, 4))) + uniform(0, 5)
                     if isinstance(error, SteamError):
                         delay = max(delay, error.retry_after_seconds or 0)
+                        logger.warning(
+                            "Steam achievement poll failed: code={} operation={} app_id={} "
+                            "http_status={} transport_error={} retry_in_seconds={:.1f} reason={}",
+                            error.code,
+                            error.operation or "-",
+                            error.app_id or "-",
+                            error.http_status or "-",
+                            error.transport_error or "-",
+                            delay,
+                            error,
+                        )
+                    else:
+                        logger.warning(
+                            "Steam achievement poll failed: error_type={} retry_in_seconds={:.1f}",
+                            type(error).__name__,
+                            delay,
+                        )
                 self._stop.wait(delay)
 
     def _poll_targets(self, http: httpx.Client) -> None:

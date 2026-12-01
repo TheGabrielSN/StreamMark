@@ -21,7 +21,6 @@ let editingMarker;
 let twitchFlow = 0;
 let twitchConnected = false;
 let preferenceWrites = Promise.resolve();
-let detectedSteamApp = null;
 const exportSelection = new Set();
 let selectionMode = false;
 let detailMomentIds = [];
@@ -215,7 +214,7 @@ function renderTransmission(stream) {
   mapping.hidden = !stream.steam_automatic || !game || Boolean(stream.steam_app_id);
   if (game) mapping.href = `#jogo/${game.id}`;
   if (!stream.steam_app_id && game) {
-    tracking.textContent = "O StreamMark tenta vincular o jogo aberto na Steam. Se os títulos forem diferentes ou a atividade estiver oculta, confirme o vínculo manualmente.";
+    tracking.textContent = "O StreamMark tenta vincular o jogo aberto na Steam. Se os títulos forem diferentes, você pode vincular o jogo aberto pelo detalhe.";
   } else if (!stream.active) {
     tracking.textContent = "Conquistas Steam em espera. Inicie a transmissão no OBS.";
   } else if (!game) {
@@ -559,8 +558,6 @@ function navigate() {
     byId("detail-cover").replaceChildren();
     byId("session-groups").replaceChildren();
     byId("steam-game-mapping").hidden = true;
-    byId("steam-confirm-app").disabled = true;
-    detectedSteamApp = null;
     openDetail(resource, identifier);
   }
   if (selected === "configuracoes") loadPreferences();
@@ -797,50 +794,23 @@ function bindDesktopActions() {
     const form = byId("steam-game-mapping");
     const gameId = form.dataset.gameId;
     const status = byId("steam-game-status");
-    const confirm = byId("steam-confirm-app");
-    confirm.disabled = true;
-    detectedSteamApp = null;
     button.disabled = true;
     status.textContent = "Consultando a atividade na Steam…";
     try {
-      const result = await desktopAction("steam-current-app");
+      const result = await desktopAction("steam-link-game", { game_id: gameId });
       if (form.hidden || form.dataset.gameId !== gameId) return;
       if (result.error) {
         status.textContent = result.error;
         return;
       }
-      detectedSteamApp = result.app_id;
-      confirm.disabled = false;
+      await openDetail("jogo", gameId);
+      if (form.hidden || form.dataset.gameId !== gameId) return;
       status.textContent = result.name
-        ? `Detectado: ${result.name}. Confirme se é o jogo da transmissão.`
-        : "Jogo detectado. Confira se corresponde ao jogo da transmissão.";
+        ? `Vínculo Steam salvo para ${result.name}.` : "Vínculo Steam salvo.";
     } catch (error) {
       if (!form.hidden && form.dataset.gameId === gameId) status.textContent = error.message;
     } finally {
       button.disabled = false;
-    }
-  });
-  byId("steam-game-mapping").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const form = event.target;
-    if (!detectedSteamApp) return;
-    const gameId = form.dataset.gameId;
-    const confirm = byId("steam-confirm-app");
-    confirm.disabled = true;
-    try {
-      await desktopAction("steam-map-game", {
-        game_id: gameId,
-        app_id: detectedSteamApp,
-      });
-      if (!form.hidden && form.dataset.gameId === gameId) {
-        detectedSteamApp = null;
-        byId("steam-game-status").textContent = "Vínculo Steam salvo.";
-      }
-    } catch (error) {
-      if (!form.hidden && form.dataset.gameId === gameId) {
-        confirm.disabled = false;
-        byId("steam-game-status").textContent = error.message;
-      }
     }
   });
   byId("steam-automatic").addEventListener("change", async (event) => {

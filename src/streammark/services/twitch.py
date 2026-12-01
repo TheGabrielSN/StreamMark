@@ -254,7 +254,7 @@ class TwitchMetadataService:
             self._rate_limit_reset_at = None
         except TwitchRateLimitedError as error:
             self._rate_limit_reset_at = error.reset_at
-            logger.warning("Twitch rate limit reached")
+            logger.warning("Twitch rate limit reached: reset_at={}", error.reset_at)
             self._selection.mark_error(error, now)
         except (TwitchError, SQLAlchemyError, LookupError) as error:
             logger.warning("Twitch metadata refresh failed ({})", type(error).__name__)
@@ -307,7 +307,15 @@ class TwitchMetadataService:
         try:
             cover_path = self._covers.download(game)
         except TwitchError as error:
-            logger.warning("Twitch cover cache failed ({})", type(error).__name__)
+            logger.warning(
+                "Twitch cover cache failed: game_id={} game={!r} error_type={} "
+                "transport_error={} reason={}",
+                game.id,
+                game.name,
+                type(error).__name__,
+                type(error.__cause__).__name__ if error.__cause__ else "-",
+                error,
+            )
         return GameContext(persisted.id, GameSource.TWITCH_CACHE), cover_path
 
     def _run(self) -> None:
