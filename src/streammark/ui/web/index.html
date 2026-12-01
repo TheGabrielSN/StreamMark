@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0b0b0d">
+    <title>StreamMark</title>
+    <link rel="icon" href="/assets/streammark.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/styles.css">
+    <script src="/assets/app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Navegação principal">
+        <a class="brand" href="#transmissao" aria-label="StreamMark — início">
+          <span class="brand-mark" aria-hidden="true">
+            <img src="/assets/streammark.svg" alt="">
+          </span>
+          <span><strong>Stream</strong>Mark</span>
+        </a>
+
+        <nav class="nav-list">
+          <a class="nav-item is-active" href="#transmissao" data-route="transmissao">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5Z"/><path d="m10 9 5 3-5 3Z"/></svg>
+            <span>Transmissão</span>
+          </a>
+          <a class="nav-item" href="#biblioteca" data-route="biblioteca">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h5A1.5 1.5 0 0 1 12 5.5v5a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 4 10.5Zm8 8A1.5 1.5 0 0 1 13.5 12h5a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5h-5a1.5 1.5 0 0 1-1.5-1.5ZM14 4h4a2 2 0 0 1 2 2v4M4 15v3a2 2 0 0 0 2 2h3"/></svg>
+            <span>Biblioteca</span>
+          </a>
+          <a class="nav-item" href="#configuracoes" data-route="configuracoes">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Z"/><path d="M19 13.5v-3l-2-.7-.7-1.7.9-1.9-2.1-2.1-1.9.9-1.7-.7-.7-2h-3l-.7 2-1.7.7-1.9-.9-2.1 2.1.9 1.9-.7 1.7-2 .7v3l2 .7.7 1.7-.9 1.9 2.1 2.1 1.9-.9 1.7.7.7 2h3l.7-2 1.7-.7 1.9.9 2.1-2.1-.9-1.9.7-1.7Z"/></svg>
+            <span>Configurações</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-footer">
+          <span class="version" id="app-version">StreamMark</span>
+          <span class="version">Feito por ExceptionError</span>
+        </div>
+      </aside>
+
+      <div class="mobile-bar">
+        <a class="brand compact" href="#transmissao"><span class="brand-dot"></span><strong>StreamMark</strong></a>
+        <button class="icon-button" id="mobile-menu" type="button" aria-label="Abrir menu" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="page-heading">
+            <p class="eyebrow" id="page-eyebrow">VISÃO GERAL</p>
+            <h1 id="page-title">Transmissão</h1>
+          </div>
+          <div class="topbar-actions">
+            <div class="connection-pill" id="obs-status"><span></span>OBS desconectado</div>
+            <div class="connection-pill" id="twitch-status"><span></span>Twitch desconectada</div>
+            <div class="connection-pill" id="steam-status"><span></span>Steam desconectada</div>
+            <button class="icon-button" id="refresh-button" type="button" aria-label="Atualizar dados">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M18.1 9A7 7 0 0 0 6.6 6.6L4 9m16 6-2.6 2.4A7 7 0 0 1 5.9 15"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <section class="view is-visible" id="view-transmissao" aria-labelledby="page-title">
+          <div class="broadcast-grid">
+            <article class="live-card surface">
+              <div class="live-cover" id="current-cover">
+                <div class="cover-placeholder">
+                  <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 14a5 5 0 0 1 5-5h20a5 5 0 0 1 5 5v20a5 5 0 0 1-5 5H14a5 5 0 0 1-5-5Z"/><path d="m18 20 13 8M31 20l-13 8"/></svg>
+                </div>
+              </div>
+              <div class="live-info">
+                <div class="status-row">
+                  <span class="live-badge" id="live-badge"><i></i>OFFLINE</span>
+                  <span class="muted-label" id="session-label">Nenhuma transmissão ativa</span>
+                </div>
+                <h2 id="current-game">Pronto para a próxima live</h2>
+                <p id="current-description">Conecte o OBS para começar a marcar os melhores momentos.</p>
+                <div class="stream-clock" aria-label="Duração atual">
+                  <span id="stream-duration">00:00:00</span>
+                  <small>DURAÇÃO DA TRANSMISSÃO</small>
+                </div>
+                <button class="capture-button" id="capture-button" type="button" disabled>
+                  <span class="capture-icon"><i></i></span>
+                  <span><strong>Marcar momento</strong><small>Disponível durante a transmissão</small></span>
+                  <kbd id="hotkey-label">F9</kbd>
+                </button>
+                <p id="steam-tracking-status" hidden></p>
+                <a id="steam-link-current-game" class="secondary-button" hidden>Vincular jogo à Steam</a>
+              </div>
+            </article>
+
+          </div>
+
+          <section class="content-section">
+            <div class="section-heading">
+              <div><p class="eyebrow">SESSÃO ATUAL</p><h2>Momentos recentes</h2></div>
+              <span class="item-count" id="session-count">0 registros</span>
+            </div>
+            <div class="moments-list surface" id="session-moments">
+              <div class="empty-state compact-empty">
+                <span class="empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg></span>
+                <div><strong>Nenhum momento nesta sessão</strong><p>Os registros confirmados aparecerão aqui automaticamente.</p></div>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <section class="view" id="view-biblioteca" aria-labelledby="page-title">
+          <div class="library-toolbar">
+            <label>Agrupar <select id="library-group">
+              <option value="game">Por jogo</option>
+              <option value="live">Por live</option>
+            </select></label>
+            <label class="search-field">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
+              <span class="sr-only">Pesquisar jogos</span>
+              <input id="library-search" type="search" placeholder="Pesquisar na biblioteca…" autocomplete="off">
+            </label>
+            <div class="library-total"><strong id="game-total">0</strong><span id="library-total-label">jogos catalogados</span></div>
+          </div>
+          <div class="game-grid" id="game-grid" aria-live="polite"></div>
+          <div class="empty-state library-empty" id="library-empty">
+            <span class="empty-icon large"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5Z"/><path d="m8 14 2.5-2.5L13 14l3-4 2 3"/></svg></span>
+            <h2>Sua biblioteca começa aqui</h2>
+            <p>Quando um momento for registrado, o jogo e a sessão aparecerão automaticamente.</p>
+            <a class="secondary-button" href="#transmissao">Voltar à transmissão</a>
+          </div>
+        </section>
+
+        <section class="view" id="view-detalhe" aria-labelledby="detail-title">
+          <button class="back-button" id="detail-back" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Biblioteca
+          </button>
+          <div class="detail-hero surface">
+            <div class="detail-cover" id="detail-cover"></div>
+            <div class="detail-copy"><h2 id="detail-title">Carregando…</h2><p id="detail-summary"></p></div>
+            <div class="desktop-actions">
+              <button class="secondary-button" id="save-csv" type="button" disabled>Salvar CSV</button>
+            </div>
+          </div>
+          <form class="desktop-form surface" id="steam-game-mapping" hidden>
+            <button class="secondary-button" id="steam-detect-app" type="button">Detectar jogo aberto na Steam</button>
+            <button class="secondary-button" id="steam-confirm-app" type="submit" disabled>Confirmar vínculo Steam</button>
+            <p id="steam-game-status" role="status"></p>
+          </form>
+          <section class="event-list" aria-labelledby="event-list-title">
+            <header class="event-list-header">
+              <h3 id="event-list-title">Eventos registrados</h3>
+              <div class="desktop-actions selection-toolbar">
+                <span id="export-selection-status" role="status"></span>
+                <div class="desktop-actions" id="selection-actions" hidden>
+                  <button class="secondary-button" id="select-all-items" type="button">Selecionar tudo</button>
+                  <button class="secondary-button" id="open-txt" type="button" disabled>Abrir TXT</button>
+                  <button class="secondary-button" id="delete-selected" type="button" disabled>Excluir</button>
+                </div>
+                <button class="secondary-button" id="select-items" type="button" aria-controls="session-groups" aria-pressed="false" disabled>Selecionar Itens</button>
+              </div>
+            </header>
+            <div class="session-groups" id="session-groups"></div>
+          </section>
+        </section>
+
+        <section class="view" id="view-configuracoes" aria-labelledby="page-title">
+          <form id="preferences" class="desktop-form surface">
+            <fieldset data-integration="behavior" disabled><legend>Comportamento</legend>
+              <label>Atalho global <input name="hotkey" required maxlength="100" placeholder="&lt;f9&gt;"></label>
+              <label class="check"><input name="close_to_tray" type="checkbox"> Recolher à bandeja ao fechar</label>
+              <label class="check"><input name="sound" type="checkbox"> Som após salvar um momento</label>
+              <div class="txt-template-field">
+                <label>Padrão de exportação TXT
+                  <input name="txt_template" required maxlength="500" spellcheck="false">
+                </label>
+                <button class="secondary-button" id="txt-template-help" type="button"
+                  aria-label="Como configurar o padrão TXT">?</button>
+              </div>
+            </fieldset>
+            <fieldset data-integration="steam"><legend>Steam</legend>
+              <button type="button" class="secondary-button" id="steam-login">Entrar com a Steam</button>
+              <label class="check settings-only"><input type="checkbox" id="steam-automatic" checked disabled> Registrar conquistas Steam automaticamente</label>
+              <p id="steam-login-status" role="status"></p>
+            </fieldset>
+            <fieldset data-integration="twitch"><legend>Twitch</legend>
+              <button type="button" class="secondary-button" id="twitch-connect" disabled>Conectar com a Twitch</button>
+              <p id="device-auth" aria-live="polite"></p>
+              <section id="twitch-setup" hidden aria-label="Configuração inicial da Twitch">
+                <ol>
+                  <li><a class="secondary-button" href="https://dev.twitch.tv/console/apps">Abrir console de desenvolvedores da Twitch</a></li>
+                  <li>Registre o StreamMark como aplicativo <strong>Público</strong>. Se o console pedir um URL de redirecionamento, use <code>http://localhost:3000</code>.</li>
+                  <li>Na página do aplicativo registrado, copie o <strong>Client ID</strong>. Substitua o texto entre aspas no comando abaixo pelo ID e execute no PowerShell, na pasta do StreamMark, com o ambiente <code>streammark</code> ativo.</li>
+                </ol>
+                <pre id="twitch-setup-command">$env:STREAMMARK_TWITCH_CLIENT_ID = "COLE_O_CLIENT_ID_AQUI"
+poetry run python -m streammark</pre>
+                <button type="button" class="secondary-button" id="copy-twitch-setup">Copiar comandos</button>
+                <p>Use <strong>Sair</strong> na bandeja para fechar a instância anterior. Na nova janela, clique em <strong>Conectar com a Twitch</strong> novamente.</p>
+              </section>
+            </fieldset>
+            <fieldset data-integration="obs" disabled><legend>OBS Studio</legend>
+              <label>Host <input name="obs_host" required maxlength="255"></label>
+              <label>Porta <input name="obs_port" type="number" min="1" max="65535" required></label>
+              <label>Senha <input name="password" type="password" autocomplete="off"></label>
+              <label class="check"><input name="clear_password" type="checkbox"> Remover senha salva</label>
+              <div class="desktop-actions">
+                <button type="button" class="secondary-button" id="test-obs">Testar conexão</button>
+                <button type="button" class="secondary-button" id="obs-setup-help"
+                  aria-label="Onde encontrar as credenciais do OBS">?</button>
+              </div>
+              <p id="settings-result" role="status"></p>
+            </fieldset>
+          </form>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="connection-setup" aria-labelledby="connection-setup-title">
+      <header>
+        <h2 id="connection-setup-title"></h2>
+        <p id="connection-setup-subtitle" hidden>Vamos configurar a aplicação</p>
+      </header>
+      <div id="connection-setup-fields"></div>
+      <button type="button" class="secondary-button" id="defer-connection-setup">Configurar depois</button>
+    </dialog>
+    <dialog id="obs-help-dialog" aria-labelledby="obs-help-title">
+      <form method="dialog" class="desktop-form">
+        <h2 id="obs-help-title">Como conectar o OBS Studio</h2>
+        <ol>
+          <li>No OBS Studio, abra <strong>Ferramentas → Configurações do servidor WebSocket</strong>.</li>
+          <li>Marque <strong>Ativar servidor WebSocket</strong> e confira a porta. O padrão é <code>4455</code>.</li>
+          <li>Com a autenticação ativada, clique em <strong>Mostrar informações de conexão</strong> para consultar a senha. Clique em <strong>Aplicar</strong> ou <strong>OK</strong> para salvar no OBS.</li>
+          <li>No StreamMark, use <code>127.0.0.1</code> se os dois programas estiverem no mesmo computador. Preencha a porta e a senha do OBS e teste a conexão.</li>
+        </ol>
+        <button type="submit" class="secondary-button" autofocus>Fechar</button>
+      </form>
+    </dialog>
+    <dialog id="delete-dialog" aria-label="Confirmar exclusão" aria-describedby="delete-dialog-message">
+      <form class="desktop-form" method="dialog">
+        <p id="delete-dialog-message"></p>
+        <div class="desktop-actions">
+          <button class="secondary-button" type="submit" value="cancel" autofocus>Cancelar</button>
+          <button class="secondary-button" type="submit" value="delete">Excluir</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="txt-template-dialog" aria-labelledby="txt-template-title">
+      <form class="desktop-form" method="dialog">
+        <h2 id="txt-template-title">Padrão de exportação TXT</h2>
+        <p>Digite as variáveis entre chaves na ordem desejada. O texto e os separadores que você digitar aparecem na linha exportada.</p>
+        <ul>
+          <li><code>{nome}</code> — nome do jogo.</li>
+          <li><code>{timestemp}</code> — momento da live em horas, minutos e segundos.</li>
+          <li><code>{data}</code> — data local em que a conquista foi salva.</li>
+          <li><code>{hora}</code> — horário local em que a conquista foi desbloqueada.</li>
+          <li><code>{conquista}</code> — nome da conquista. Fica vazio em momentos manuais sem conquista.</li>
+        </ul>
+        <p>Padrão da aplicação <code>{timestemp} - {conquista} - {nome}</code></p>
+        <button class="secondary-button" type="submit" autofocus>Fechar</button>
+      </form>
+    </dialog>
+    <dialog id="marker-dialog">
+      <form id="marker-form" class="desktop-form">
+        <h2>Editar momento</h2>
+        <label>Anotação <textarea name="note" maxlength="4000" rows="4"></textarea></label>
+        <label>Jogo <select name="game_id"></select></label>
+        <div class="desktop-actions">
+          <button class="secondary-button" type="submit">Salvar</button>
+          <button class="secondary-button" type="button" id="cancel-marker">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"><span></span><p></p></div>
+    <div class="loading-screen" id="loading-screen"><div class="loading-mark"></div><strong>StreamMark</strong><span>Carregando seus momentos…</span></div>
+  </body>
+</html>

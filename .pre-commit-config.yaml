@@ -1,0 +1,19 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: Ruff check
+        entry: poetry run ruff check --fix
+        language: system
+        types_or: [python, pyi]
+      - id: ruff-format
+        name: Ruff format
+        entry: poetry run ruff format
+        language: system
+        types_or: [python, pyi]
+      - id: mypy
+        name: Mypy
+        entry: poetry run mypy src
+        language: system
+        pass_filenames: false
+

@@ -1,0 +1,9 @@
+name: streammark
+channels:
+  - defaults
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      - poetry==2.5.1
+
