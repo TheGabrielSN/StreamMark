@@ -6,51 +6,6 @@ O StreamMark é uma aplicação desktop independente para Windows que registra m
 relevantes de uma transmissão por meio de um atalho global, sem interromper o gameplay.
 Os registros serão associados a sessões e jogos e organizados em uma biblioteca local.
 
-O projeto está em desenvolvimento incremental. A especificação funcional e técnica está
-em [`StreamMark.md`](StreamMark.md), e as regras operacionais de desenvolvimento estão em
-[`AGENTS.md`](AGENTS.md).
-
-## Estado atual
-
-A etapa 5 — Interface está implementada como aplicação local com HTML. O projeto contém:
-
-- pacote Python com layout `src` e ponto de entrada executável;
-- ambiente Conda declarativo e dependências gerenciadas pelo Poetry;
-- entidades puras para jogos, sessões e marcadores;
-- esquema SQLite versionado por migração Alembic;
-- repositórios SQLAlchemy sem commits implícitos;
-- transações atômicas, chaves estrangeiras, WAL e timeout de escrita;
-- representação UTC com round-trip validado no SQLite;
-- adaptador síncrono para OBS WebSocket 5.x com conexão reutilizada;
-- estado observável da conexão, timeout e backoff exponencial limitado;
-- leitura validada de estado, duração, timecode e reconexão do output;
-- identificação de sessões por continuidade e duração do output OBS;
-- atalho global F9 configurável por meio do `pynput`;
-- registro imediato dos relógios UTC e monotônico no callback;
-- debounce configurável e fila limitada com erro explícito quando cheia;
-- worker dedicado para OBS, sessões e SQLite fora da thread de entrada;
-- persistência atômica da sessão e do marcador;
-- resultados finais emitidos somente após commit bem-sucedido;
-- encerramento ordenado do listener, fila, worker e conexão OBS;
-- autenticação Twitch por Device Code Grant para cliente público, sem `client_secret`;
-- tokens rotativos armazenados exclusivamente no Keyring do sistema;
-- validação periódica do token e renovação reativa após respostas não autorizadas;
-- consulta Helix da transmissão e categoria em cache de segundo plano;
-- associação da categoria a jogos locais e cache validado das capas;
-- reconciliação de sessões locais pelo ID confiável da transmissão Twitch;
-- seleção manual com precedência explícita e fallback para jogo desconhecido;
-- estado de cache desatualizado/erro sem bloquear o registro de momentos;
-- interface HTML/CSS/JavaScript responsiva dentro de uma janela nativa Qt;
-- transporte interno servido somente no loopback e invisível para o usuário;
-- navegação entre transmissão, biblioteca e detalhe do jogo;
-- jogos e marcadores reais lidos do SQLite, sem conteúdo fictício no runtime;
-- detalhe agrupado por sessão, pesquisa e coleção virtual de jogo desconhecido;
-- atualização automática da interface após mudanças persistidas;
-- verificações com Ruff, Mypy, Pytest e pre-commit.
-
-A etapa 6 adiciona o menu da bandeja, captura pelo botão e pelo atalho global, edição,
-reclassificação e exclusão de momentos, além de exportação em CSV e abertura em TXT.
-
 ## Requisitos de desenvolvimento
 
 - Windows 11 x64;
@@ -206,8 +161,6 @@ Quando o jogo fica desconhecido, a associação pode ser corrigida depois no mar
 As capas são baixadas por HTTPS, têm tipo e tamanho validados e são gravadas atomicamente no
 diretório de cache do usuário. A suíte automatizada usa respostas simuladas da Twitch.
 
-## Interface HTML local
-
 ### Steam (S1)
 
 Em **Configurações → Steam**, clique em **Entrar com a Steam** e conclua o login no navegador.
@@ -275,25 +228,6 @@ As preferências são salvas automaticamente ao alterar um controle. Para campos
 salvamento ocorre ao sair do campo ou pressionar Enter. Use **Sair** na bandeja antes de abrir o aplicativo novamente para
 aplicar alterações de conexão e atalho. Fechar a janela pode recolher o StreamMark à bandeja
 e manter a captura ativa. Senhas e tokens ficam no Keyring.
-
-## Qualidade e testes
-
-A etapa 7 adiciona autenticação por sessão ao transporte interno do Qt WebEngine e limita
-as requisições simultâneas. Quando o arquivo de preferências está ilegível, o aplicativo
-carrega os padrões, exibe um aviso e preserva o arquivo até que uma preferência seja alterada.
-
-O painel de transmissão consulta apenas os oito momentos recentes e mantém a contagem total.
-O histórico completo continua disponível na biblioteca e na exportação. Os logs de depuração
-registram o resultado e a duração do processamento no worker de captura, sem incluir notas ou
-credenciais. A suíte usa OBS e Twitch simulados. A latência e o consumo durante gameplay com
-uma live real precisam ser medidos no Windows.
-
-```powershell
-poetry run ruff check .
-poetry run ruff format --check .
-poetry run mypy src
-poetry run pytest --cov=streammark --cov-report=term-missing
-```
 
 Para instalar os hooks locais:
 
