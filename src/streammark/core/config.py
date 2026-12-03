@@ -11,6 +11,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_TXT_TEMPLATE = "{timestemp} - {conquista} - {nome}"
 TXT_TEMPLATE_FIELDS = {"nome", "timestemp", "data", "hora", "conquista"}
+DEFAULT_OVERLAY_TEMPLATE = "{nome} · Conquistas {obtidas}/{total}"
+OVERLAY_TEMPLATE_FIELDS = {"nome", "obtidas", "total"}
 
 
 def bundled_environment() -> Mapping[str, str]:
@@ -125,6 +127,19 @@ class DesktopSettings(BaseModel):
     sound: bool = False
     steam: SteamSettings = Field(default_factory=SteamSettings)
     txt_template: str = Field(default=DEFAULT_TXT_TEMPLATE, min_length=1, max_length=500)
+    steam_overlay_template: str = Field(
+        default=DEFAULT_OVERLAY_TEMPLATE, min_length=1, max_length=500
+    )
+
+    @field_validator("steam_overlay_template")
+    @classmethod
+    def validate_steam_overlay_template(cls, value: str) -> str:
+        if len(value.splitlines()) != 1 or any(
+            name is not None and (name not in OVERLAY_TEMPLATE_FIELDS or spec or conversion)
+            for _, name, spec, conversion in Formatter().parse(value)
+        ):
+            raise ValueError("Use uma linha com os campos {nome}, {obtidas} e {total}.")
+        return value
 
     @field_validator("txt_template")
     @classmethod

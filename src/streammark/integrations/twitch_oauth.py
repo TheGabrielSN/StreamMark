@@ -124,7 +124,9 @@ class TwitchOAuthClient:
                 "refresh_token": refresh_token,
             },
         )
-        if response.status_code in {400, 401}:
+        if response.status_code == 401:
+            raise TwitchUnauthorizedError("Twitch rejected the refresh credentials")
+        if response.status_code == 400:
             message = str(_json_object(response).get("message", "")).strip().casefold()
             if message in {"invalid refresh token", "refresh token expired", "invalid grant"}:
                 raise TwitchUnauthorizedError("Twitch refresh token is invalid")
@@ -222,13 +224,8 @@ class TwitchAuthManager:
             try:
                 validation = self._oauth_client.validate(token.access_token)
             except TwitchUnauthorizedError:
-                token = self._refresh(token)
-                validation = self._oauth_client.validate(token.access_token)
-            if validation.client_id != self._settings.client_id:
-                self.logout()
-                raise TwitchAuthenticationRequiredError("Twitch token belongs to another client")
-            self._last_validated_at = now
-            self._login = validation.login
+                return self._reconnect(token)
+            self._accept_validation(token, validation)
             return token.access_token
 
     def login_for_token(self, access_token: str) -> str | None:
@@ -240,10 +237,31 @@ class TwitchAuthManager:
     def force_refresh(self) -> str:
         """Rotate the token after Helix returns HTTP 401."""
         with self._lock:
-            self._refresh(self._load_token())
-            self._last_validated_at = None
-            self._login = None
-            return self.access_token()
+            return self._reconnect(self._load_token())
+
+    def _reconnect(self, token: TwitchToken) -> str:
+        renewed = self._refresh(token)
+        try:
+            validation = self._oauth_client.validate(renewed.access_token)
+        except TwitchUnauthorizedError as error:
+            raise self._reject_authorization(renewed) from error
+        self._accept_validation(renewed, validation)
+        return renewed.access_token
+
+    def _accept_validation(self, token: TwitchToken, validation: TokenValidation) -> None:
+        if validation.client_id != self._settings.client_id or not validation.login:
+            raise self._reject_authorization(token)
+        self._last_validated_at = self._monotonic_clock()
+        self._login = validation.login
+
+    def _reject_authorization(self, token: TwitchToken) -> TwitchAuthenticationRequiredError:
+        self._last_validated_at = None
+        self._login = None
+        self._rejected_refresh_token = token.refresh_token
+        saved = self._token_store.load()
+        if saved is None or saved.refresh_token == token.refresh_token:
+            self.logout()
+        return TwitchAuthenticationRequiredError("Twitch authorization must be renewed")
 
     def has_authorization(self) -> bool:
         """Check for a usable saved authorization without calling Twitch."""
@@ -270,6 +288,7 @@ class TwitchAuthManager:
         if self._token is None:
             raise TwitchAuthenticationRequiredError("Twitch authorization is required")
         if self._token.refresh_token == self._rejected_refresh_token:
+            self.logout()
             raise TwitchAuthenticationRequiredError("Twitch authorization must be renewed")
         self._rejected_refresh_token = None
         self._persist_rotated_token()
@@ -287,6 +306,7 @@ class TwitchAuthManager:
                 self._token = latest
                 self._rejected_refresh_token = None
                 return latest
+            self.logout()
             raise TwitchAuthenticationRequiredError(
                 "Twitch authorization must be renewed"
             ) from error

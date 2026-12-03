@@ -35,11 +35,11 @@
   background: var(--bg); color: var(--text); padding: 8px;
   border: 1px solid var(--line); border-radius: 5px; font: inherit;
 }
-#marker-dialog, #txt-template-dialog, #delete-dialog, #obs-help-dialog, #connection-setup {
+#marker-dialog, #txt-template-dialog, #delete-dialog, #obs-help-dialog, #steam-overlay-dialog, #connection-setup {
   width: min(480px, 90vw); border: 1px solid var(--line); border-radius: 10px;
   background: var(--panel); color: var(--text);
 }
-:is(#marker-dialog, #txt-template-dialog, #delete-dialog, #obs-help-dialog, #connection-setup)::backdrop { background: rgba(0, 0, 0, 0.7); }
+:is(#marker-dialog, #txt-template-dialog, #delete-dialog, #obs-help-dialog, #steam-overlay-dialog, #connection-setup)::backdrop { background: rgba(0, 0, 0, 0.7); }
 #connection-setup { width: min(880px, 94vw); max-height: 90vh; padding: 24px; }
 #connection-setup > header { text-align: center; }
 #connection-setup > header h2 { margin: 0; font-size: 1.5rem; }
@@ -50,8 +50,8 @@
 #connection-setup .settings-only { display: none; }
 #connection-setup #defer-connection-setup { display: flex; margin-left: auto; }
 #connection-setup :is(#device-auth, #steam-login-status, #settings-result):empty { display: none; }
-#obs-help-dialog :is(h2, ol) { margin: 0; }
-#obs-help-dialog li + li { margin-top: 8px; }
+:is(#obs-help-dialog, #steam-overlay-dialog) :is(h2, ol, p) { margin: 0; }
+:is(#obs-help-dialog, #steam-overlay-dialog) li + li { margin-top: 8px; }
 .txt-template-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
 :is(#txt-template-dialog, #delete-dialog) :is(h2, p, ul) { margin: 0; }
 #txt-template-dialog li + li { margin-top: 6px; }

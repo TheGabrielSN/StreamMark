@@ -31,6 +31,7 @@ from streammark.domain import GameContext, GameSource, Marker, ObsStreamSnapshot
 from streammark.integrations.steam import SteamClient, SteamError
 from streammark.integrations.steam.client import SteamAchievement
 from streammark.repositories import MarkerRepository
+from streammark.services.achievement_overlay import AchievementOverlay
 
 _MAX_GAP = timedelta(seconds=6)
 _MATCH_WINDOW = timedelta(seconds=30)
@@ -92,12 +93,15 @@ class AchievementTracker:
         *,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         recovery_account: Callable[[], str | None] = lambda: None,
+        overlay: AchievementOverlay | None = None,
     ) -> None:
         self._database = database
         self._load_key = load_key
         self._on_saved = on_saved
         self._clock = clock
         self._recovery_account = recovery_account
+        self._overlay = overlay
+        self._overlay_catalogs: dict[int, frozenset[str]] = {}
         self._stop = Event()
         self._lock = Lock()
         self._thread: Thread | None = None
@@ -115,6 +119,8 @@ class AchievementTracker:
         self._stop.set()
         if self._thread is not None:
             self._thread.join()
+        if self._overlay is not None:
+            self._overlay.select(None)
 
     def observe(
         self,
@@ -146,6 +152,8 @@ class AchievementTracker:
                 )
                 self._clear_target(candidate)
                 return
+            game_row = session.get(GameModel, game.game_id) if self._overlay is not None else None
+            game_name = game_row.name if game_row is not None else ""
             with self._lock:
                 previous = self._last_sample
                 target = TrackingTarget(
@@ -181,12 +189,16 @@ class AchievementTracker:
             self._target = target
             self._last_sample = point
             self._recent[target] = self._clock() + _RECONCILE
+            if self._overlay is not None:
+                self._overlay.select((target.steam_id, target.app_id), game_name)
 
     def _clear_target(self, candidate: UnmappedGame | None = None) -> None:
         with self._lock:
             self._unmapped = candidate
             self._target = None
             self._last_sample = None
+            if self._overlay is not None:
+                self._overlay.select(None)
 
     def suspend(self) -> None:
         with self._lock:
@@ -245,6 +257,8 @@ class AchievementTracker:
             return
         # Fetch each account/AppID once. Try its timeline segments separately below.
         groups: dict[tuple[str, int], list[TrackingTarget]] = {}
+        if active is not None:
+            groups[(active.steam_id, active.app_id)] = []
         for target in targets:
             groups.setdefault((target.steam_id, target.app_id), []).append(target)
         for (steam_id, app_id), segments in groups.items():
@@ -268,6 +282,7 @@ class AchievementTracker:
                 continue
             current = segments[-1]
             achievements = steam.achievements(steam_id, app_id, current.language)
+            publish_overlay = active in segments
             with self._lock:
                 segments = [target for target in segments if target in self._recent]
                 saved = (
@@ -275,6 +290,35 @@ class AchievementTracker:
                 )
             if saved:
                 self._on_saved()
+            if publish_overlay and self._overlay is not None:
+                self._publish_overlay(steam, current, achievements)
+
+    def _publish_overlay(
+        self, steam: SteamClient, target: TrackingTarget, achievements: list[SteamAchievement]
+    ) -> None:
+        overlay = self._overlay
+        if overlay is None:
+            return
+        catalog = self._overlay_catalogs.get(target.app_id)
+        if catalog is None:
+            try:
+                catalog = frozenset(item.name for item in steam.schema(target.app_id, "english"))
+            except SteamError as error:
+                logger.debug(
+                    "Steam overlay catalog unavailable: app_id={} code={}",
+                    target.app_id,
+                    error.code,
+                )
+                return
+            self._overlay_catalogs[target.app_id] = catalog
+        obtained = {item.apiname for item in achievements if item.achieved}
+        with self._lock:
+            current = self._target
+            if current is not None and (current.steam_id, current.app_id) == (
+                target.steam_id,
+                target.app_id,
+            ):
+                overlay.update(len(obtained & catalog), len(catalog))
 
     def _try_auto_mapping(self, http: httpx.Client, candidate: UnmappedGame) -> None:
         if self._stop.is_set():

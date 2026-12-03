@@ -180,6 +180,12 @@
             <fieldset data-integration="steam"><legend>Steam</legend>
               <button type="button" class="secondary-button" id="steam-login">Entrar com a Steam</button>
               <label class="check settings-only"><input type="checkbox" id="steam-automatic" checked disabled> Registrar conquistas Steam automaticamente</label>
+              <div class="txt-template-field settings-only">
+                <label>Formato do overlay de conquistas
+                  <input name="steam_overlay_template" required maxlength="500" spellcheck="false">
+                </label>
+                <button class="secondary-button" id="steam-overlay-help" type="button">Como adicionar ao OBS</button>
+              </div>
               <p id="steam-login-status" role="status"></p>
             </fieldset>
             <fieldset data-integration="twitch"><legend>Twitch</legend>
@@ -232,6 +238,22 @@ poetry run python -m streammark</pre>
           <li>No StreamMark, use <code>127.0.0.1</code> se os dois programas estiverem no mesmo computador. Preencha a porta e a senha do OBS e teste a conexão.</li>
         </ol>
         <button type="submit" class="secondary-button" autofocus>Fechar</button>
+      </form>
+    </dialog>
+    <dialog id="steam-overlay-dialog" aria-labelledby="steam-overlay-title">
+      <form method="dialog" class="desktop-form">
+        <h2 id="steam-overlay-title">Overlay de conquistas Steam no OBS</h2>
+        <ol>
+          <li>Mantenha o registro automático de conquistas ativado no StreamMark.</li>
+          <li>No OBS, adicione uma fonte <strong>Texto (GDI+)</strong> à cena.</li>
+          <li>Ative <strong>Ler do arquivo</strong> e selecione o arquivo indicado abaixo. Ajuste a fonte e a posição na cena.</li>
+        </ol>
+        <label>Arquivo de texto <input id="steam-overlay-path" readonly></label>
+        <p>Use <code>{nome}</code> para o jogo, <code>{obtidas}</code> para as conquistas obtidas na Steam e <code>{total}</code> para todas as conquistas do jogo.</p>
+        <div class="desktop-actions">
+          <button class="secondary-button" id="copy-steam-overlay-path" type="button" disabled>Copiar caminho</button>
+          <button class="secondary-button" type="submit" autofocus>Fechar</button>
+        </div>
       </form>
     </dialog>
     <dialog id="delete-dialog" aria-label="Confirmar exclusão" aria-describedby="delete-dialog-message">

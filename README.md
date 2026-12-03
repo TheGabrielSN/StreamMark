@@ -156,9 +156,10 @@ O aplicativo usa Device Code Grant e dispensa `client_secret`.
 
 O par de tokens é gravado como um único segredo no Keyring do sistema, sem fallback para
 arquivo em texto puro. `TwitchAuthManager` valida o token no primeiro uso e periodicamente,
-renova o par quando necessário e persiste o refresh token rotacionado.
-Falhas temporárias não removem a sessão salva. A Twitch pode exigir um novo login após
-revogação, troca de senha ou expiração do refresh token de cliente público após 30 dias.
+renova o par em segundo plano quando necessário, persiste o refresh token rotacionado e
+valida o novo acesso. Falhas temporárias preservam as credenciais para a próxima tentativa.
+Se a Twitch rejeitar a renovação ou o novo acesso, o StreamMark remove a autorização
+inválida do Keyring e solicita uma nova conexão na próxima abertura.
 
 `TwitchMetadataService` consulta `/helix/streams` e `/helix/games` em uma thread própria, com
 intervalo padrão de 30 segundos. O resultado em memória é lido instantaneamente pelo fluxo de
@@ -204,6 +205,18 @@ após trocar de jogo ou reiniciar. Quando houver um único
 marcador manual correspondente, o StreamMark adiciona a conquista ao registro existente.
 O CSV inclui a origem e os campos Steam. A coluna `steam_achievements` contém uma
 lista JSON para preservar uma linha por marcador.
+
+#### Overlay de conquistas no OBS
+
+Em **Configurações → Steam**, edite **Formato do overlay de conquistas** e clique em
+**Como adicionar ao OBS** para copiar o caminho de `conquistas-steam.txt`.
+No OBS, adicione **Texto (GDI+)**, marque **Ler do arquivo** e selecione esse TXT.
+O padrão é `{nome} · Conquistas {obtidas}/{total}`.
+
+Com o registro automático ligado e o jogo vinculado, o StreamMark conta também as
+conquistas obtidas antes da live. O texto acompanha as consultas à Steam, conserva a
+última contagem válida durante falhas temporárias do mesmo jogo e é limpo ao trocar de
+jogo até que a nova contagem esteja disponível.
 
 A Biblioteca agrupa os momentos por jogo ou por live. Na visualização por live, uma
 mudança de jogo entre momentos inicia outro bloco. No detalhe, **Selecionar Itens** exibe

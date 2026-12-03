@@ -23,6 +23,7 @@ from streammark.domain import (
 from streammark.integrations.steam import SteamError
 from streammark.integrations.steam.client import SteamAchievement
 from streammark.repositories import GameRepository, MarkerRepository, StreamRepository
+from streammark.services.achievement_overlay import AchievementOverlay
 from streammark.services.achievement_tracker import AchievementTracker, TrackingTarget
 from streammark.ui.viewmodels import UiRuntimeState, WebUiViewModel
 
@@ -185,6 +186,9 @@ def test_poll_validates_steam_presence_and_notifies_only_after_commit(tmp_path: 
     steam_id = "76561190000000001"
     app_id = "other"
     unlocked = False
+    unavailable = False
+    template = "{nome} · {obtidas}/{total}"
+    overlay = AchievementOverlay(tmp_path / "overlay.txt", lambda: template)
     with Database(tmp_path / "steam.db") as database:
         upgrade_database(database)
         with database.transaction() as session:
@@ -199,7 +203,11 @@ def test_poll_validates_steam_presence_and_notifies_only_after_commit(tmp_path: 
                 notified.append(len(MarkerRepository(session).list_by_stream(stream_id)))
 
         tracker = AchievementTracker(
-            database, lambda _: "synthetic", on_saved, clock=lambda: started + timedelta(seconds=5)
+            database,
+            lambda _: "synthetic",
+            on_saved,
+            clock=lambda: started + timedelta(seconds=5),
+            overlay=overlay,
         )
         tracker.observe(
             ObsStreamSnapshot(True, 0, "00:00:00", False, started),
@@ -223,6 +231,19 @@ def test_poll_validates_steam_presence_and_notifies_only_after_commit(tmp_path: 
             )
 
         def handler(request: httpx.Request) -> httpx.Response:
+            if unavailable:
+                return httpx.Response(503)
+            if "GetSchemaForGame" in request.url.path:
+                return httpx.Response(
+                    200,
+                    json={
+                        "game": {
+                            "availableGameStats": {
+                                "achievements": [{"name": "test"}, {"name": "secret", "hidden": 1}]
+                            }
+                        }
+                    },
+                )
             if "GetPlayerSummaries" in request.url.path:
                 return httpx.Response(
                     200,
@@ -254,11 +275,35 @@ def test_poll_validates_steam_presence_and_notifies_only_after_commit(tmp_path: 
         with httpx.Client(transport=httpx.MockTransport(handler)) as http:
             tracker._poll_targets(http)
             assert not notified
+            assert overlay.path.read_text("utf-8") == ""
             app_id = "440"
             tracker._poll_targets(http)
             assert not notified
+            assert overlay.path.read_text("utf-8") == "Jogo exemplo · 0/2\n"
             unlocked = True
             tracker._poll_targets(http)
+            assert overlay.path.read_text("utf-8") == "Jogo exemplo · 1/2\n"
+            unavailable = True
+            with pytest.raises(SteamError):
+                tracker._poll_targets(http)
+            assert overlay.path.read_text("utf-8") == "Jogo exemplo · 1/2\n"
+            template = "{obtidas} de {total}"
+            tracker.observe(
+                ObsStreamSnapshot(True, 4000, "00:00:04", False, started + timedelta(seconds=4)),
+                stream_id,
+                GameContext(game_id, GameSource.MANUAL),
+                steam_id,
+                "english",
+            )
+            assert overlay.path.read_text("utf-8") == "1 de 2\n"
+            tracker.observe(
+                None,
+                None,
+                GameContext(None, GameSource.UNKNOWN),
+                steam_id,
+                "english",
+            )
+            assert overlay.path.read_text("utf-8") == ""
         assert notified == [1]
 
 

@@ -206,7 +206,7 @@ def test_auth_manager_requires_authorization_when_store_is_empty() -> None:
         manager.access_token()
 
 
-def test_refresh_rejection_preserves_saved_session_until_token_is_explicitly_invalid() -> None:
+def test_refresh_rejection_removes_invalid_credentials_for_next_startup() -> None:
     replies = iter(
         [
             {"message": "temporarily unavailable"},
@@ -222,16 +222,45 @@ def test_refresh_rejection_preserves_saved_session_until_token_is_explicitly_inv
         return httpx.Response(400, json=next(replies))
 
     with httpx.Client(transport=httpx.MockTransport(handler)) as http:
-        manager = TwitchAuthManager(_settings(), TwitchOAuthClient(_settings(), client=http), store)
+        oauth = TwitchOAuthClient(_settings(), client=http)
+        manager = TwitchAuthManager(_settings(), oauth, store)
         with pytest.raises(TwitchUnavailableError, match="HTTP 400"):
             manager.access_token()
+        assert store.token == token
         with pytest.raises(TwitchAuthenticationRequiredError):
             manager.access_token()
-        # Do not post the consumed token on each metadata poll or erase shared Keyring data.
         with pytest.raises(TwitchAuthenticationRequiredError):
             manager.access_token()
-    assert store.token == token
-    assert store.clear_calls == 0
+        assert not TwitchAuthManager(_settings(), oauth, store).has_authorization()
+    assert store.token is None
+    assert store.clear_calls == 1
+
+
+@pytest.mark.parametrize("validation_status", [401, 503])
+def test_force_refresh_validates_new_token_without_rotating_twice(validation_status: int) -> None:
+    store = FakeTokenStore(TwitchToken("expired", "old-refresh"))
+    renewals = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal renewals
+        if request.url.path == "/oauth2/token":
+            renewals += 1
+            return httpx.Response(200, json={"access_token": "new", "refresh_token": "rotated"})
+        assert request.headers["Authorization"] == "Bearer new"
+        return httpx.Response(validation_status)
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        oauth = TwitchOAuthClient(_settings(), client=http)
+        manager = TwitchAuthManager(_settings(), oauth, store)
+        if validation_status == 401:
+            with pytest.raises(TwitchAuthenticationRequiredError):
+                manager.force_refresh()
+            assert not TwitchAuthManager(_settings(), oauth, store).has_authorization()
+        else:
+            with pytest.raises(TwitchUnavailableError):
+                manager.force_refresh()
+            assert store.token == TwitchToken("new", "rotated")
+    assert renewals == 1
 
 
 def test_rotated_refresh_token_survives_a_temporary_keyring_failure() -> None:

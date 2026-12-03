@@ -929,6 +929,20 @@ function bindDesktopActions() {
     }
   });
   byId("obs-setup-help").addEventListener("click", () => byId("obs-help-dialog").showModal());
+  const overlayPath = byId("steam-overlay-path");
+  const copyOverlayPath = byId("copy-steam-overlay-path");
+  byId("steam-overlay-help").addEventListener("click", async () => {
+    byId("steam-overlay-dialog").showModal();
+    try {
+      const result = await desktopAction("steam-overlay-path");
+      overlayPath.value = result.path;
+      copyOverlayPath.disabled = !overlayPath.value;
+    } catch (error) {
+      overlayPath.value = error.message;
+      copyOverlayPath.disabled = true;
+    }
+  });
+  copyOverlayPath.addEventListener("click", () => copyText(overlayPath.value, "Caminho copiado."));
   byId("defer-connection-setup").addEventListener("click", () => byId("connection-setup").close());
   byId("connection-setup").addEventListener("close", () => {
     const form = byId("preferences");

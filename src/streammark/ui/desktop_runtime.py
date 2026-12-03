@@ -50,6 +50,7 @@ from streammark.integrations.steam import SteamClient, SteamError
 from streammark.integrations.twitch import TwitchCoverCache, TwitchHelixClient
 from streammark.integrations.twitch_oauth import TwitchAuthManager, TwitchOAuthClient
 from streammark.repositories import GameRepository
+from streammark.services.achievement_overlay import AchievementOverlay
 from streammark.services.achievement_tracker import AchievementTracker
 from streammark.services.capture import CaptureService
 from streammark.services.capture_pipeline import CapturePipeline
@@ -92,11 +93,16 @@ class DesktopRuntime:
         self._stop = Event()
         self._actions = Lock()
         self._obs_operations = Lock()
+        self._overlay = AchievementOverlay(
+            settings_path.parent / "overlay" / "conquistas-steam.txt",
+            lambda: self.saved_settings.steam_overlay_template,
+        )
         self._achievements = AchievementTracker(
             database,
             lambda steam_id: SteamKeyStore(steam_id).load(),
             self._set_achievement_notice,
             recovery_account=self._steam_recovery_account,
+            overlay=self._overlay,
         )
         self._sample: ObsStreamSnapshot | None = None
         self._obs_state = "disconnected"
@@ -200,6 +206,10 @@ class DesktopRuntime:
                         reliable_game=game.source is GameSource.MANUAL
                         or (not metadata.is_stale and metadata.last_error_type is None),
                     )
+                else:
+                    self._achievements.observe(
+                        None, None, GameContext(None, GameSource.UNKNOWN), "", ""
+                    )
             except (ObsUnavailableError, ObsProtocolError):
                 self._sample = None
                 self._achievements.observe(
@@ -269,6 +279,7 @@ class DesktopRuntime:
             "preferences": lambda _: self.saved_settings.model_dump(
                 exclude={"twitch_client_id", "twitch_login", "steam", "obs_uses_password"}
             ),
+            "steam-overlay-path": lambda _: {"path": str(self._overlay.path.absolute())},
             "setup-status": lambda _: self._setup_status(),
             "setup-obs": self._connect_obs,
             "save-preferences": self._save_settings,
