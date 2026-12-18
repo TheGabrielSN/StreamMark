@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Política de Privacidade do StreamMark, incluindo o uso do Google Drive para backup e sincronização.">
+  <title>Política de Privacidade · StreamMark</title>
+  <link rel="icon" href="assets/streammark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <header class="site-header frame">
+    <a class="brand" href="./"><img src="assets/streammark.svg" width="32" height="32" alt="">StreamMark</a>
+    <nav aria-label="Navegação"><a href="./">Página inicial</a></nav>
+  </header>
+  <main class="frame policy">
+    <h1>Política de Privacidade</h1>
+    <p>O StreamMark, mantido por ExceptionError, é um aplicativo para Windows que organiza momentos de transmissões. O uso das integrações depende das conexões que você configura.</p>
+
+    <h2>Dados mantidos no computador</h2>
+    <p>O StreamMark guarda o histórico em um banco SQLite no perfil do Windows. Esse histórico pode incluir sessões de transmissão, jogos, horários, notas e conquistas Steam. As preferências do aplicativo ficam no perfil local. Tokens e credenciais de integração são guardados no cofre de credenciais do Windows.</p>
+
+    <h2>Backup com o Google Drive</h2>
+    <p>Se você vincular uma conta Google, o StreamMark solicita o escopo <code>drive.appdata</code> para acessar a pasta privada do aplicativo no seu Google Drive. O aplicativo lê e grava nessa pasta arquivos de backup do banco SQLite e arquivos de sincronização dos momentos. Usa os nomes, tamanhos e versões desses arquivos para identificar quais precisam ser baixados ou atualizados.</p>
+    <p>O Google Drive recebe os arquivos quando o backup ou a sincronização estão ativos. O StreamMark usa esses dados para salvar, recuperar e sincronizar o histórico. Os arquivos trafegam entre o aplicativo e o Google Drive por HTTPS. O StreamMark não envia esses arquivos para um servidor próprio, não vende os dados da conta Google e não os usa para publicidade.</p>
+    <p>Os arquivos na nuvem podem incluir registros, notas, jogos, sessões e conquistas. O banco de backup é uma cópia dos dados locais do aplicativo. As credenciais que ficam no cofre do Windows permanecem separadas dos arquivos enviados.</p>
+
+    <h2>Outras integrações</h2>
+    <p>O OneDrive pode ser usado para a mesma finalidade de backup e sincronização quando você escolhe uma conta Microsoft. O OBS Studio fornece o estado e a duração da transmissão. A Twitch fornece dados da live e da categoria. A Steam fornece dados do jogo e das conquistas para o registro e o overlay, quando essas opções são utilizadas.</p>
+
+    <h2>Desvinculação, retenção e exclusão</h2>
+    <p>Você pode sair da conta de backup pelo menu de perfil do StreamMark. Isso encerra a vinculação e preserva o histórico local e os backups existentes na conta. Para retirar a autorização concedida ao Google, gerencie o acesso na sua <a href="https://myaccount.google.com/connections">Conta Google</a>. Para remover os backups existentes, use os controles de dados do aplicativo no Google Drive ou no OneDrive, conforme o provedor utilizado.</p>
+    <p>O StreamMark guarda cópias datadas para recuperação. O histórico local pode ser gerenciado na Biblioteca, e exclusões de momentos são propagadas pela sincronização quando ela está ativa. Cópias de backup anteriores podem conservar os registros até que essas cópias sejam removidas.</p>
+
+    <h2>Contato</h2>
+    <p>Para dúvidas sobre esta política, entre em contato com a manutenção pelo <a href="https://github.com/TheGabrielSN/StreamMark">repositório do StreamMark</a>. Use os canais públicos do projeto sem incluir tokens, senhas ou arquivos pessoais de backup.</p>
+  </main>
+  <footer class="site-footer frame">
+    <span>StreamMark · ExceptionError</span>
+    <a href="./">Página inicial</a>
+  </footer>
+</body>
+</html>
